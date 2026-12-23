@@ -157,8 +157,13 @@ def gerar_codex(prompt, w, h, modelo, esforco, saida, exato, refs=(), editar=Fal
         saida.write_bytes(dados)
     else:
         cauda = " / ".join((p.stderr or "").strip().splitlines()[-2:])[:200]
-        if re.search(r"usage limit|rate limit|quota", p.stdout + p.stderr, re.I):
-            sair_erro("a cota do Codex acabou por agora.", "espere o limite renovar ou use a cota GPT.")
+        tudo = p.stdout + p.stderr
+        if re.search(r"usage limit|rate limit|quota", tudo, re.I):
+            # a cota de imagens (janela de 24 h) e separada da de texto (5 h); quem chama le o renova_em (epoch)
+            qual = "a cota de imagens do Codex acabou" if re.search(r"image generation failed", tudo, re.I) else "a cota do Codex acabou"
+            renova = re.search(r'resets_at\\?"\s*:\s*(\d+)', tudo)
+            sair_erro(f"{qual} por agora{f' (renova_em={renova.group(1)})' if renova else ''}.",
+                      "espere o limite renovar ou use a cota GPT.")
         if re.search(r"not logged in|login|401", p.stderr, re.I):
             sair_erro("o Codex nao esta logado.", "rode `codex login` e escolha 'Sign in with ChatGPT'.")
         sair_erro(f"o Codex terminou sem gerar imagem ({cauda or 'sem detalhe'}).",
@@ -273,6 +278,25 @@ def escolher(ab, modelo, esforco):
     um.ab_cmd(ab, "press", "Escape", timeout=10)
 
 
+# O chatgpt.com lembra o ultimo modo (ChatGPT ou Codex) e o Codex nao tem gerador de imagem (2026-10-07: abria no Codex).
+# O botao "Alternar modo" diz o modo atual no aria-label ("modo atual: Codex").
+MODO_CODEX = 'button[aria-haspopup="menu"][aria-label*="Codex"]'
+JS_NO_CODEX = f"JSON.stringify(!!document.querySelector('{MODO_CODEX}'))"
+
+
+def modo_chatgpt(ab):
+    if not um.ab_eval(ab, JS_NO_CODEX):
+        return
+    um.ab_cmd(ab, "click", MODO_CODEX)
+    time.sleep(0.8)
+    um.ab_cmd(ab, "click", "//*[@role='menuitem'][starts-with(normalize-space(.), 'ChatGPT')]")
+    for _ in range(15):
+        time.sleep(1)
+        if not um.ab_eval(ab, JS_NO_CODEX) and isinstance(um.ab_eval(ab, um.JS_BOTAO), dict):
+            return
+    raise um.ErroChrome("o chatgpt.com ficou no modo Codex (troque para ChatGPT no seletor do topo)")
+
+
 def gerar_gpt(prompt, w, h, modelo, esforco, saida, exato, refs=(), editar=False):
     ab = shutil.which("chrome-use")
     if not ab:
@@ -300,6 +324,7 @@ def gerar_gpt(prompt, w, h, modelo, esforco, saida, exato, refs=(), editar=False
             time.sleep(1)
         else:
             raise um.ErroChrome("o chatgpt.com nao carregou (Chrome logado?)")
+        modo_chatgpt(ab)
         escolher(ab, modelo, esforco)
         if refs:
             anexar(ab, refs)

@@ -27,7 +27,7 @@ Mesma geração da `codex-image` (script `~/.claude/codex-image/gerar.py`), mas 
 - **Modelo Codex**: `gpt-6-luna` (padrão do usuário). Se não estiver em `codex.modelos`, use o primeiro da lista.
 - **Esforço Codex**: `medium`. A imagem em si sai do gpt-image-2; mais esforço só soma minutos sem ganho visível. Só suba (`high`/`xhigh`) se o usuário pedir.
 - **Modelo GPT**: o primeiro `texto` de `gpt.opcoes` com `grupo` = `Modelo` que não tenha `detalhe` de descontinuação (ex.: "Disponível até ...").
-- **Esforço GPT**: o último `texto` com `grupo` = `Esforco` (o mais alto).
+- **Esforço GPT**: `Alta`. Se não estiver em `gpt.opcoes`, use o que tem `grupo` = `Esforco` e `selecionado` = true. Não use a posição na lista: o menu do site não vai do menor para o maior.
 - **Tamanho** pelo uso (o script mantém a resolução nativa, que costuma ser maior):
   - ícone, avatar, logo, produto isolado: `1024x1024`;
   - paisagem, banner, hero de site, slide: `1536x1024`;
